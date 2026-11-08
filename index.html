@@ -165,6 +165,25 @@ h1,h2,h3{text-wrap:balance;margin:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<style id="mock-style">
+.mockrev{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.mockrev h3{margin:4px 0 8px;font-size:15px;color:var(--navy);border-left:4px solid var(--red);padding-left:8px}
+.mockrev h4{margin:14px 0 4px;font-size:14px}
+.mockrev ul{margin:4px 0;padding-left:1.2em;font-size:14px;line-height:1.75}
+.mockrev li{margin:6px 0}
+.mockrev b.ok{color:var(--ok)} .mockrev b.ng{color:var(--ng)}
+.mockrev .cmt{font-size:14.5px;line-height:1.85;margin:4px 0}
+.mockrev .nx{background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0 0}
+.radar{display:block;width:100%;max-width:460px;height:auto;margin:0 auto}
+.radar .rg{fill:none;stroke:var(--line);stroke-width:1}
+.radar .rg6{stroke:var(--navy);stroke-dasharray:4 3;stroke-width:1.4}
+.radar .rg4{stroke:var(--red);stroke-dasharray:4 3;stroke-width:1.4}
+.radar .rv{fill:rgba(30,58,95,.22);stroke:var(--navy);stroke-width:2.2;stroke-linejoin:round}
+.radar .rd{fill:var(--navy)} .radar .rd.lo{fill:var(--red)}
+.radar .rl{font-size:14px;fill:var(--ink);font-weight:700}
+.radar .rp{font-size:14px;fill:var(--muted)} .radar .rp.lo{fill:var(--red);font-weight:700}
+.radar .rs{font-size:10px;fill:var(--muted)}
+</style>
 
 <header class="top"><div class="topin" id="topbar"></div></header>
 <main class="wrap" id="app"></main>
@@ -422,6 +441,73 @@ function choose(n){
   renderQ();
 }
 function go(d){ const S=session; const j=S.i+d; if(j<0||j>=S.ids.length) return; S.i=j; renderQ(); window.scrollTo(0,0); }
+/* ---- 模擬試験の講評（分野別レーダーチャート＋コメント） ---- */
+const MOCK_AX = [
+  {t:'法令（共通部分）', l:'法令 共通', s:1,
+   tip:'防火対象物の区分（特定・非特定）、点検・報告の周期、着工届・設置届の期限、消防設備士の義務（講習・免状）を表に整理し、数字ごと覚えましょう。'},
+  {t:'法令（類別部分）', l:'法令 類別', s:1,
+   tip:'屋内消火栓・スプリンクラー・屋外消火栓の設置基準（延べ面積・階数）と、耐火構造による2倍・3倍の読み替えが頻出です。用途ごとの面積を一覧にして覚えましょう。'},
+  {t:'機械に関する基礎的知識', l:'機械 基礎', s:2,
+   tip:'応力・ひずみ、パスカル・ベルヌーイの定理、流量・揚程の計算が中心です。公式を書き出し、過去問の計算を自分の手で解き直すのが近道です。'},
+  {t:'電気に関する基礎的知識', l:'電気 基礎', s:2,
+   tip:'オームの法則、合成抵抗、電力、変圧器の巻数比、計器のつなぎ方（電圧計は並列・電流計は直列）を確実に。計算問題は単位まで丁寧に。'},
+  {t:'機械に関する部分', l:'構造 機械', s:3,
+   tip:'配点が最も大きい分野です。加圧送水装置・配管・弁類・スプリンクラーヘッドの技術基準と、点検要領（点検方法と判定）を系統図と結びつけて覚えましょう。'},
+  {t:'電気に関する部分', l:'構造 電気', s:3,
+   tip:'非常電源の種類と容量、耐火・耐熱配線、絶縁抵抗値、接地工事の種類が頻出です。表で覚えると得点源になります。'},
+  {t:'規格に関する部分', l:'規格', s:3,
+   tip:'閉鎖型ヘッド・流水検知装置・一斉開放弁・結合金具などの規格省令の数値（温度・時間・流速）が問われます。数値を声に出して覚えるのが効果的です。'},
+];
+function mockReview(S){
+  const ids = S.ids;
+  const ax = MOCK_AX.map(a=>{ const all=ids.filter(id=>BYID[id].t===a.t); const o=all.filter(id=>S.ans[id]===BYID[id].a).length;
+    return Object.assign({}, a, {n:all.length, o, p: all.length? o/all.length : null}); });
+  const secs = [1,2,3].map(s=>{ const all=ids.filter(id=>BYID[id].s===s); const o=all.filter(id=>S.ans[id]===BYID[id].a).length; return {s, n:all.length, o, p: all.length? o/all.length:0}; });
+  const tot = ids.filter(id=>S.ans[id]===BYID[id].a).length / ids.length;
+  const unans = ids.filter(id=>S.ans[id]==null).length;
+
+  // ---- レーダーチャート ----
+  const W=340, cx=170, cy=158, R=112, N=ax.length;
+  const pt=(i,r)=>{ const a=-Math.PI/2 + i*2*Math.PI/N; return [cx+R*r*Math.cos(a), cy+R*r*Math.sin(a)]; };
+  const poly=r=>ax.map((_,i)=>pt(i,r).map(v=>v.toFixed(1)).join(',')).join(' ');
+  let g='';
+  [0.2,0.4,0.6,0.8,1].forEach(r=>{ g+=`<polygon points="${poly(r)}" class="rg${r===0.6?' rg6':r===0.4?' rg4':''}"/>`; });
+  ax.forEach((a,i)=>{ const [x,y]=pt(i,1); g+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rg"/>`; });
+  const val = ax.map((a,i)=>pt(i, a.p==null?0:Math.max(a.p,0.02)).map(v=>v.toFixed(1)).join(',')).join(' ');
+  g+=`<polygon points="${val}" class="rv"/>`;
+  ax.forEach((a,i)=>{ const [x,y]=pt(i, a.p==null?0:Math.max(a.p,0.02)); g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" class="rd ${a.p!=null&&a.p<0.4?'lo':''}"/>`;
+    const [lx,ly]=pt(i,1.24); const anc = Math.abs(lx-cx)<8?'middle':(lx<cx?'end':'start');
+    g+=`<text x="${lx.toFixed(1)}" y="${(ly-2).toFixed(1)}" text-anchor="${anc}" class="rl">${a.l}</text><text x="${lx.toFixed(1)}" y="${(ly+15).toFixed(1)}" text-anchor="${anc}" class="rp ${a.p!=null&&a.p<0.4?'lo':''}">${a.p==null?'出題なし':Math.round(a.p*100)+'%'}</text>`; });
+  const chart = `<svg viewBox="-34 0 ${W+68} 318" class="radar" role="img" aria-label="分野別の正答率：${ax.map(a=>a.l+' '+(a.p==null?'出題なし':Math.round(a.p*100)+'%')).join('、')}">${g}</svg>`;
+
+  // ---- 講評 ----
+  const P=Math.round(tot*100), failSec = secs.filter(x=>x.n && x.p<0.4), pass = tot>=0.6 && !failSec.length;
+  let cmt;
+  if(pass && P>=80) cmt=`正答率${P}%、合格ラインを大きく超える仕上がりです。本番でも十分に戦える力がついています。この調子で、取りこぼしだけを確実に潰していきましょう。`;
+  else if(pass) cmt=`正答率${P}%で合格ラインに届いています。ただし本番は緊張や見慣れない出題でぶれることもあるので、あと1割上乗せして余裕を持たせると安心です。`;
+  else if(tot>=0.6) cmt=`全体では${P}%と合格ラインを超えていますが、${failSec.map(x=>SEC_SHORT[x.s]).join('・')}が40%に届かず、このままでは「足切り」で不合格になります。苦手科目の底上げが最優先です。`;
+  else if(tot>=0.45) cmt=`正答率${P}%で、合格ライン（60%）まであと一歩です。得点できている分野と崩れている分野の差がはっきり出ています。苦手分野に絞って復習すれば十分に届く位置です。`;
+  else cmt=`正答率${P}%で、まだ基礎固めの段階です。焦らなくて大丈夫。まずは分野を1つに絞り、解説を読みながら過去問を1年分ずつ解き直すところから始めましょう。`;
+  if(unans) cmt += ` なお、未解答が${unans}問ありました。本番では空欄にせず、必ずどれかを選びましょう（四択なので4分の1の確率で得点になります）。`;
+
+  // ---- 得意・不得意 ----
+  const rated = ax.filter(a=>a.p!=null).sort((a,b)=>b.p-a.p);
+  const strong = rated.filter(a=>a.p>=0.7).slice(0,2), weak = rated.filter(a=>a.p<0.6).reverse().slice(0,3);
+  const li = (a,cls)=>`<li><b class="${cls}">${a.t}</b>（${a.o}/${a.n}問・${Math.round(a.p*100)}%）`;
+  let adv = '';
+  if(strong.length) adv += `<h4>得意な分野</h4><ul>${strong.map(a=>li(a,'ok')+' — この分野は得点源です。本番でも確実に取り切りましょう。</li>').join('')}</ul>`;
+  if(weak.length) adv += `<h4>伸ばしたい分野</h4><ul>${weak.map(a=>li(a,'ng')+'<br>'+a.tip+'</li>').join('')}</ul>`;
+  else adv += `<h4>伸ばしたい分野</h4><p>60%を下回った分野はありません。間違えた問題だけを解き直して、知識の穴をふさぎましょう。</p>`;
+  const next = weak.length ? `次の一歩：「分野別」タブで<b>${weak[0].t}</b>を選び、まとめて解き直してみましょう。` : `次の一歩：「間違えた問題を解き直す」で今回のミスを確認し、実技（鑑別・製図）の対策にも時間を回しましょう。`;
+
+  return `<section class="mockrev">
+    <h3>分野別のバランス</h3>${chart}
+    <p class="note">赤い点線は合格の目安（科目ごと40%）、青い点線は全体の目安（60%）です。</p>
+    <h3>今回の講評</h3><p class="cmt">${cmt}</p>
+    ${adv}
+    <p class="nx">${next}</p>
+  </section>`;
+}
 function result(){
   const S=session; if(!S) return home(); S.view='result';
   top.innerHTML = `<button class="iconbtn" id="home">← 一覧</button><div class="brand"><b style="font-size:15px">${esc(S.title)}</b></div><div class="sp"></div>`;
@@ -434,7 +520,7 @@ function result(){
     <div class="big"><strong>${ok.length}<span style="font-size:18px"> / ${ids.length}</span></strong><span>正答率 ${pct}%（解答 ${done.length}問）</span>
       <span class="judge ${pass?'ok':'ng'}">${pass?'合格ライン到達':'合格ライン未達'}</span></div>
     <div class="rsec">${bySec.map(x=>`<div>${SEC_SHORT[x.s]}<b>${x.n? x.o+' / '+x.n : '—'}</b>${x.n? Math.round(x.o/x.n*100)+'%':''}</div>`).join('')}</div>
-    <p class="note">目安：科目ごとに40%以上、全体で60%以上。</p>
+    <p class="note">目安：科目ごとに40%以上、全体で60%以上。</p>${S.title.indexOf('模擬試験')===0 && S.title.indexOf('解き直し')<0 ? mockReview(S) : ''}
     <div class="btns">
       ${ids.some(id=>S.ans[id]!==BYID[id].a)?`<button class="chip primary" id="retry">間違えた問題を解き直す</button>`:''}
       <button class="chip" id="again">同じセットをもう一度</button><button class="chip" id="back">一覧に戻る</button></div>
