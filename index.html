@@ -140,6 +140,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .kbd{font-size:11.5px;color:var(--muted);text-align:center;margin-top:10px}
 /* result */
 .pc-step{display:grid;gap:8px;margin-top:12px}
+.pc-note{margin-top:14px;padding:12px 14px;border-left:4px solid #d9534f;background:#fff4f2;color:#5a1f1a;border-radius:6px;font-size:14px;line-height:1.7}
 .pc-step img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
 .pc-tag{font-size:12px;font-weight:700;letter-spacing:.08em;padding:2px 10px;border-radius:6px;justify-self:start}
 .pc-tag.q{background:var(--surface2);color:var(--ink)} .pc-tag.a{background:var(--ok-bg);color:var(--ok)}
@@ -308,6 +309,7 @@ function randomPanel(){
     <div class="btns"><button class="chip primary" data-start="mock" data-title="模擬試験 45問">模擬試験を始める</button></div>
   </article>`;
 }
+const PNOTE={"k23-k3": "【講師注記】補足にある「屋内・屋外消火栓のポンプは、遠隔起動スイッチや発信機で手動起動させなければ加圧送水されない」という説明は正確ではありません。屋内消火栓設備でも、起動用水圧開閉装置（圧力タンク）でポンプを自動起動させる方式は一般的です。特に易操作性1号消火栓・2号消火栓は、開閉弁の開放やホースの延長操作に連動してポンプが起動するものとされています。地域差の話も参考程度にしてください。", "k23-s2": "【講師注記】解説の公式に誤記があります。正しくは「H＝h1＋h2＋h3＋17m」（2号消火栓は＋25m）で、Hはポンプの全揚程、h1は消防用ホースの摩擦損失水頭、h2は配管の摩擦損失水頭、h3は落差です。解説では「Hは、必要な落差」となり h3 が抜けています。表の計算（47m・63m）は正しいです。", "k24-s1": "【講師注記】解説の「3について」の一文は逆になっています。正しくは「呼水管が逆止弁の二次側に接続されていると、ポンプ内を充水させることができないため誤り」です（解答欄の記述は正しい）。また「機動用圧力タンク」は「起動用圧力タンク」の誤記です。", "k26-k3": "【講師注記】予作動式（C）も二次側が加圧空気のため、凍結のおそれのある場所に使用できます（学科 令和7年 問33 選択肢1も参照）。本問は1つを選ぶ形式なので元資料どおり乾式（D）を正解としていますが、Cと答えても誤りとは言い切れません。"};
 const PD = window.PDATA||[], PBY = Object.fromEntries(PD.map(c=>[c.id,c]));
 if(!store.ph) store.ph={};
 function jitsugiPanel(){
@@ -338,6 +340,7 @@ function renderCard(){
     <div class="qmeta"><span class="no">${c.sec} 問${c.n}</span><span>${y.name}</span><span class="pill">実技・${c.sec}</span></div>
     <div class="qbody">
       ${steps.map((s,k)=>`<section class="pc-step"><span class="pc-tag ${s.k}">${s.k==='q'?(k?'次の設問':'問題'):'解答・解説'}</span>${s.img.map(f=>`<img class="zoomable" src="${f}" alt="${s.k==='q'?'問題':'解答'}" loading="lazy">`).join('')}</section>`).join('')}
+      ${!next && PNOTE[c.id] ? `<div class="pc-note">${PNOTE[c.id]}</div>` : ''}
       ${next ? `<div class="btns" style="margin-top:14px"><button class="chip primary" id="reveal">${next.k==='a'?'答えを見る':'次の設問へ'}</button></div>` :
         `<div class="pc-grade"><span class="note">自己採点：</span><button class="chip okc" id="g-o" aria-pressed="${g==='o'}">○ できた</button><button class="chip ngc" id="g-x" aria-pressed="${g==='x'}">× できなかった</button></div>`}
     </div>
